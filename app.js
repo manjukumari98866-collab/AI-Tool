@@ -14,9 +14,55 @@ const openImage = document.querySelector("#open-image");
 const downloadButton = document.querySelector("#download-button");
 
 let currentImageUrl = "";
+let currentImageObjectUrl = "";
 
 function updateCharacterCount() {
   characterCount.textContent = `${promptField.value.length} / 5000`;
+}
+
+function providerMessage(value) {
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text || text === "[object Object]") return "";
+    try {
+      return providerMessage(JSON.parse(text)) || text;
+    } catch {
+      return text;
+    }
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(providerMessage).filter(Boolean).join("; ");
+  }
+
+  if (value && typeof value === "object") {
+    for (const key of ["message", "detail", "description", "error", "errors", "reason"]) {
+      const message = providerMessage(value[key]);
+      if (message) return message;
+    }
+  }
+
+  return "";
+}
+
+async function readImageResponse(response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (!response.ok || !contentType.toLowerCase().startsWith("image/")) {
+    const body = await response.text();
+    const message = providerMessage(body);
+    throw new Error(message || `Image service returned an unexpected response (HTTP ${response.status}).`);
+  }
+
+  const image = await response.blob();
+  if (!image.size) throw new Error("Image service returned an empty image.");
+  return image;
+}
+
+function readableError(error) {
+  if (error?.name === "AbortError") return "Image generation timed out. Please try again.";
+  const message = providerMessage(error?.message || error);
+  if (message && message !== "Failed to fetch") return message;
+  return "Could not connect to the image service. Check your connection and try again.";
 }
 
 function showImage() {
@@ -31,19 +77,22 @@ function showImage() {
   statusMessage.textContent = "Your scene is ready to save or share.";
 }
 
-function showError() {
+function showError(error) {
+  const message = readableError(error);
   loadingState.hidden = true;
   emptyState.hidden = true;
   generatedImage.hidden = true;
   imageActions.hidden = true;
   imageError.hidden = false;
+  imageError.querySelector("p").textContent = message;
+  imageError.querySelector("span:last-child").textContent = "Check the message below, then try again.";
   generateButton.disabled = false;
   buttonLabel.textContent = currentImageUrl ? "Try again" : "Generate image";
   resultState.textContent = "GENERATION FAILED";
-  statusMessage.textContent = "The image service may be busy. Please try again.";
+  statusMessage.textContent = message;
 }
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const prompt = promptField.value.trim();
   if (!prompt) {
@@ -53,7 +102,8 @@ form.addEventListener("submit", event => {
 
   const seed = Math.floor(Math.random() * 1_000_000_000);
   currentImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
-  openImage.href = currentImageUrl;
+  if (currentImageObjectUrl) URL.revokeObjectURL(currentImageObjectUrl);
+  currentImageObjectUrl = "";
   generateButton.disabled = true;
   buttonLabel.textContent = "Creating…";
   resultState.textContent = "CREATING YOUR IMAGE";
@@ -64,35 +114,32 @@ form.addEventListener("submit", event => {
   imageActions.hidden = true;
   loadingState.hidden = false;
 
-  generatedImage.onload = showImage;
-  generatedImage.onerror = showError;
-  generatedImage.src = currentImageUrl;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 120_000);
+  try {
+    const response = await fetch(currentImageUrl, { signal: controller.signal });
+    const imageBlob = await readImageResponse(response);
+    currentImageObjectUrl = URL.createObjectURL(imageBlob);
+    openImage.href = currentImageObjectUrl;
+    generatedImage.onload = showImage;
+    generatedImage.onerror = () => showError(new Error("The image could not be displayed."));
+    generatedImage.src = currentImageObjectUrl;
+  } catch (error) {
+    showError(error);
+  } finally {
+    clearTimeout(timeout);
+  }
 });
 
 promptField.addEventListener("input", updateCharacterCount);
 
-downloadButton.addEventListener("click", async () => {
-  if (!currentImageUrl) return;
-  downloadButton.disabled = true;
-  const originalLabel = downloadButton.innerHTML;
-  downloadButton.textContent = "Preparing…";
-  try {
-    const response = await fetch(currentImageUrl);
-    if (!response.ok) throw new Error(`Image download failed (${response.status}).`);
-    const image = await response.blob();
-    const imageUrl = URL.createObjectURL(image);
-    const link = document.createElement("a");
-    link.href = imageUrl;
-    link.download = "ai-tool-image.png";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(imageUrl), 1000);
-    statusMessage.textContent = "Your image download has started.";
-  } catch {
-    statusMessage.textContent = "Download unavailable. Use “Open image” to save it from your browser.";
-  } finally {
-    downloadButton.disabled = false;
-    downloadButton.innerHTML = originalLabel;
-  }
+downloadButton.addEventListener("click", () => {
+  if (!currentImageObjectUrl) return;
+  const link = document.createElement("a");
+  link.href = currentImageObjectUrl;
+  link.download = "ai-tool-image.png";
+  link.click();
+  statusMessage.textContent = "Your image download has started.";
 });
 
 openImage.addEventListener("click", event => {
