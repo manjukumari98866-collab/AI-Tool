@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090b" />
+    <meta
+      name="description"
+      content="Turn a creative idea into a cinematic AI-generated image."
+    />
+    <title>AI Tool — Image Studio</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="AI Tool home">
+          <span class="brand-mark" aria-hidden="true">✳</span>
+          <span>AI <span class="brand-light">Tool</span></span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span> Image studio</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span></span> YOUR IDEAS, IN A NEW LIGHT</p>
+        <h1 id="page-title">Make something<br /><span>unforgettable.</span></h1>
+        <p class="intro-copy">
+          Describe the scene in your head. We’ll bring it to life as an image.
+        </p>
+      </section>
+
+      <section class="studio" aria-label="AI image generator">
+        <form id="generator-form">
+          <div class="field-heading">
+            <label for="prompt">Your image prompt</label>
+            <span id="character-count">0 / 5000</span>
+          </div>
+          <textarea
+            id="prompt"
+            name="prompt"
+            maxlength="5000"
+            rows="5"
+            required
+            aria-describedby="prompt-hint"
+          >Two superheroes fighting mid-air, glowing energy beams and lightning powers, shockwave dust, dramatic rim lighting, dynamic wide shot, motion blur, sharp focus</textarea>
+          <div class="prompt-footer">
+            <span id="prompt-hint">The more detail you add, the richer the result.</span>
+            <button class="generate-button" id="generate-button" type="submit">
+              <span class="button-icon" aria-hidden="true">✳</span>
+              <span id="button-label">Generate image</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </form>
+
+        <section class="result" aria-label="Generated image">
+          <div class="result-heading">
+            <span class="result-label"><span class="result-sparkle">✳</span> YOUR CANVAS</span>
+            <span id="result-state" class="result-state">READY WHEN YOU ARE</span>
+          </div>
+          <div id="image-frame" class="image-frame">
+            <div id="empty-state" class="empty-state">
+              <span class="empty-icon" aria-hidden="true">✳</span>
+              <p>Your next favorite image<br />starts with a prompt.</p>
+              <span class="empty-hint">YOUR PREVIEW WILL APPEAR HERE</span>
+            </div>
+            <div id="loading-state" class="loading-state" hidden>
+              <span class="loader" aria-hidden="true"></span>
+              <p>Bringing your scene to life…</p>
+              <span>This can take a few moments</span>
+            </div>
+            <img id="generated-image" alt="AI-generated scene from your prompt" hidden />
+            <div id="image-error" class="image-error" role="alert" hidden>
+              <span aria-hidden="true">↻</span>
+              <p>We couldn’t generate that image.</p>
+              <span>Check your connection and try again.</span>
+            </div>
+          </div>
+          <div class="result-footer">
+            <p id="status-message" role="status" aria-live="polite">A little imagination goes a long way.</p>
+            <div id="image-actions" class="image-actions" hidden>
+              <a id="open-image" class="action-link" target="_blank" rel="noreferrer">Open image <span aria-hidden="true">↗</span></a>
+              <button id="download-button" class="download-button" type="button">
+                <span aria-hidden="true">↓</span> Download
+              </button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <footer class="footer">
+        <span>Made for the ideas that won’t sit still.</span>
+        <span>Image generation powered by Pollinations</span>
+      </footer>
+    </main>
+  </body>
+</html>
