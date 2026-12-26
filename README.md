@@ -20,4 +20,8 @@ publish path and the single-page route. No build step or API key is required.
 
 Image generation is provided by Pollinations and requires an internet
 connection. The image request is made from the browser, so no provider secret is
-stored in this repository.
+stored in this repository. Prompts are enhanced with photographic details to
+favor realistic-looking images.
+
+The app provides 5 free image generations per local calendar day. The quota is
+stored in browser local storage and resets automatically after local midnight.

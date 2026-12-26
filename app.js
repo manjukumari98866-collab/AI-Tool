@@ -12,9 +12,76 @@ const generatedImage = document.querySelector("#generated-image");
 const imageActions = document.querySelector("#image-actions");
 const openImage = document.querySelector("#open-image");
 const downloadButton = document.querySelector("#download-button");
+const quotaBadge = document.querySelector("#quota-badge");
 
 let currentImageUrl = "";
 let currentImageObjectUrl = "";
+const DAILY_QUOTA = 5;
+const QUOTA_STORAGE_KEY = "ai-tool-daily-quota";
+
+function getLocalDateKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function readQuota() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUOTA_STORAGE_KEY));
+    if (saved?.date === getLocalDateKey()) {
+      const remaining = Number(saved.remaining);
+      if (Number.isFinite(remaining)) {
+        return Math.max(0, Math.min(DAILY_QUOTA, remaining));
+      }
+    }
+  } catch {
+    // Invalid or unavailable local storage starts a fresh quota.
+  }
+
+  const freshQuota = { date: getLocalDateKey(), remaining: DAILY_QUOTA };
+  try {
+    localStorage.setItem(QUOTA_STORAGE_KEY, JSON.stringify(freshQuota));
+  } catch {
+    // The app can still work in private contexts that block local storage.
+  }
+  return DAILY_QUOTA;
+}
+
+function saveRemainingQuota(remaining) {
+  try {
+    localStorage.setItem(
+      QUOTA_STORAGE_KEY,
+      JSON.stringify({ date: getLocalDateKey(), remaining }),
+    );
+  } catch {
+    // A session-only quota remains better than uncapped usage.
+  }
+}
+
+function updateQuotaDisplay() {
+  const remaining = readQuota();
+  quotaBadge.textContent = `${remaining} / ${DAILY_QUOTA} free`;
+  quotaBadge.classList.toggle("quota-empty", remaining === 0);
+  quotaBadge.title =
+    remaining === 0
+      ? "Daily quota used. It resets at the next local midnight."
+      : "Free image generations remaining today";
+  return remaining;
+}
+
+function consumeQuota() {
+  const remaining = readQuota();
+  if (remaining <= 0) return false;
+  saveRemainingQuota(remaining - 1);
+  updateQuotaDisplay();
+  return true;
+}
+
+function buildImagePrompt(prompt) {
+  return `${prompt}. Create this as a photorealistic photograph with lifelike detail, believable anatomy and materials, natural light and shadows, realistic textures, and subtle cinematic color grading. Avoid illustration, cartoon, CGI, plastic-looking surfaces, and exaggerated features.`;
+}
 
 function updateCharacterCount() {
   characterCount.textContent = `${promptField.value.length} / 5000`;
@@ -100,8 +167,15 @@ form.addEventListener("submit", async event => {
     return;
   }
 
+  const remainingBeforeRequest = updateQuotaDisplay();
+  if (remainingBeforeRequest <= 0) {
+    showError(new Error("Your 5 free images for today are used. Please try again after midnight."));
+    return;
+  }
+
   const seed = Math.floor(Math.random() * 1_000_000_000);
-  currentImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
+  const imagePrompt = buildImagePrompt(prompt);
+  currentImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imagePrompt)}?width=1024&height=1024&nologo=true&seed=${seed}`;
   if (currentImageObjectUrl) URL.revokeObjectURL(currentImageObjectUrl);
   currentImageObjectUrl = "";
   generateButton.disabled = true;
@@ -119,6 +193,7 @@ form.addEventListener("submit", async event => {
   try {
     const response = await fetch(currentImageUrl, { signal: controller.signal });
     const imageBlob = await readImageResponse(response);
+    consumeQuota();
     currentImageObjectUrl = URL.createObjectURL(imageBlob);
     openImage.href = currentImageObjectUrl;
     generatedImage.onload = showImage;
@@ -147,3 +222,5 @@ openImage.addEventListener("click", event => {
 });
 
 updateCharacterCount();
+updateQuotaDisplay();
+setInterval(updateQuotaDisplay, 60_000);
