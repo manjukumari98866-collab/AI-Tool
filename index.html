@@ -4,20 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#09090b" />
-    <meta
-      name="description"
-      content="Turn a creative idea into a cinematic AI-generated image."
-    />
-    <title>AI Tool — Image Studio</title>
+    <meta name="description" content="Create a talking portrait with approved audio, free-tier lip-sync, and kinetic captions." />
+    <title>AI Tool — Lip-Sync Studio V2</title>
     <link rel="icon" href="data:," />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="/styles.css" />
-    <script src="/app.js" defer></script>
+    <script src="/config.js"></script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
     <main class="shell">
@@ -27,81 +19,110 @@
           <span>AI <span class="brand-light">Tool</span></span>
         </a>
         <div class="topbar-actions">
-          <span id="quota-badge" class="quota-badge" title="Free daily image quota">5 / 5 free</span>
-          <span class="topbar-note"><span class="status-dot"></span> Image studio</span>
+          <span id="quota-badge" class="quota-badge" aria-live="polite"></span>
+          <span class="topbar-note"><span class="status-dot"></span> Studio V2</span>
         </div>
       </header>
 
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow"><span></span> YOUR IDEAS, IN A NEW LIGHT</p>
-        <h1 id="page-title">Make something<br /><span>unforgettable.</span></h1>
-        <p class="intro-copy">
-          Describe the scene in your head. We’ll bring it to life with realistic detail.
-        </p>
+        <p class="eyebrow"><span></span> AUDIO FIRST. GPU SECOND.</p>
+        <h1 id="page-title">Give your portrait<br /><span>a voice.</span></h1>
+        <p class="intro-copy">Preview and approve audio before lip-sync. Free kinetic-caption video is always available as a fallback.</p>
       </section>
 
-      <section class="studio" aria-label="AI image generator">
-        <form id="generator-form">
-          <div class="field-heading">
-            <label for="prompt">Your image prompt</label>
-            <span id="character-count">0 / 5000</span>
-          </div>
-          <textarea
-            id="prompt"
-            name="prompt"
-            maxlength="5000"
-            rows="5"
-            required
-            aria-describedby="prompt-hint"
-          >Two superheroes fighting mid-air, glowing energy beams and lightning powers, shockwave dust, dramatic rim lighting, dynamic wide shot, motion blur, sharp focus</textarea>
-          <div class="prompt-footer">
-            <span id="prompt-hint">The more detail you add, the richer the result.</span>
-            <button class="generate-button" id="generate-button" type="submit">
-              <span class="button-icon" aria-hidden="true">✳</span>
-              <span id="button-label">Generate image</span>
-              <span class="button-arrow" aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </form>
+      <section class="studio" aria-label="Lip-sync video creator">
+        <div class="steps">
+          <section class="step" aria-labelledby="audio-heading">
+            <div class="step-heading">
+              <span class="step-number">01</span>
+              <div>
+                <h2 id="audio-heading">Create and approve audio</h2>
+                <p>Generate a preview or upload an MP3/WAV. Nothing is sent to lip-sync before approval.</p>
+              </div>
+            </div>
 
-        <section class="result" aria-label="Generated image">
+            <div class="audio-grid">
+              <div>
+                <label for="script">Spoken text</label>
+                <textarea id="script" maxlength="1200" rows="5" placeholder="Write what your portrait should say…">Hello! This is my first talking portrait, created with audio-first lip-sync and kinetic captions.</textarea>
+                <div class="field-row">
+                  <label for="voice">TTS voice</label>
+                  <select id="voice">
+                    <option value="Brian">Brian</option>
+                    <option value="Amy">Amy</option>
+                    <option value="Emma">Emma</option>
+                    <option value="Aria">Aria</option>
+                    <option value="Matthew">Matthew</option>
+                    <option value="Joanna">Joanna</option>
+                  </select>
+                </div>
+                <div class="button-row">
+                  <button class="primary-button" id="tts-button" type="button">Generate audio preview</button>
+                  <label class="upload-button" for="audio-upload">Upload MP3/WAV</label>
+                  <input id="audio-upload" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,.mp3,.wav" hidden />
+                  <button class="secondary-button" id="offline-audio-button" type="button">Use offline demo audio</button>
+                </div>
+              </div>
+              <div class="audio-preview">
+                <span class="field-label">AUDIO PREVIEW</span>
+                <audio id="audio-preview" controls preload="metadata" hidden></audio>
+                <p id="audio-empty">Your preview will appear here.</p>
+                <button class="secondary-button" id="approve-audio" type="button" disabled>Approve this audio</button>
+                <p id="approval-state" class="approval-state" role="status" aria-live="polite">Audio approval required before lip-sync.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="step" aria-labelledby="video-heading">
+            <div class="step-heading">
+              <span class="step-number">02</span>
+              <div>
+                <h2 id="video-heading">Lip-sync or export fallback</h2>
+                <p>Daily free-tier cap: 2 lip-sync attempts. No paid GPU fallback or automatic billing.</p>
+              </div>
+            </div>
+            <div class="portrait-row">
+              <div class="file-field">
+                <label for="portrait">Portrait image</label>
+                <input id="portrait" type="file" accept="image/png,image/jpeg,image/webp" />
+              </div>
+              <div class="button-row action-row">
+                <button class="primary-button" id="lipsync-button" type="button" disabled>Generate lip-sync</button>
+                <button class="secondary-button" id="fallback-button" type="button" disabled>Export kinetic video</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="result" aria-label="Video result">
           <div class="result-heading">
-            <span class="result-label"><span class="result-sparkle">✳</span> YOUR CANVAS</span>
+            <span class="result-label"><span class="result-sparkle">✳</span> VIDEO PREVIEW</span>
             <span id="result-state" class="result-state">READY WHEN YOU ARE</span>
           </div>
-          <div id="image-frame" class="image-frame">
+          <div class="video-frame">
             <div id="empty-state" class="empty-state">
-              <span class="empty-icon" aria-hidden="true">✳</span>
-              <p>Your next favorite image<br />starts with a prompt.</p>
-              <span class="empty-hint">YOUR PREVIEW WILL APPEAR HERE</span>
+              <span class="empty-icon" aria-hidden="true">▶</span>
+              <p>Your finished video will appear here.</p>
+              <span class="empty-hint">APPROVE AUDIO TO CONTINUE</span>
             </div>
             <div id="loading-state" class="loading-state" hidden>
               <span class="loader" aria-hidden="true"></span>
-              <p>Bringing your scene to life…</p>
-              <span>This can take a few moments</span>
+              <p id="loading-message">Preparing your video…</p>
+              <button id="cancel-button" class="text-button" type="button">Cancel</button>
             </div>
-            <img id="generated-image" alt="AI-generated scene from your prompt" hidden />
-            <div id="image-error" class="image-error" role="alert" hidden>
-              <span aria-hidden="true">↻</span>
-              <p>We couldn’t generate that image.</p>
-              <span>Check your connection and try again.</span>
-            </div>
+            <video id="result-video" controls playsinline hidden></video>
+            <div id="video-error" class="video-error" role="alert" hidden></div>
           </div>
           <div class="result-footer">
-            <p id="status-message" role="status" aria-live="polite">A little imagination goes a long way.</p>
-            <div id="image-actions" class="image-actions" hidden>
-              <a id="open-image" class="action-link" target="_blank" rel="noreferrer">Open image <span aria-hidden="true">↗</span></a>
-              <button id="download-button" class="download-button" type="button">
-                <span aria-hidden="true">↓</span> Download
-              </button>
-            </div>
+            <p id="status-message" role="status" aria-live="polite">Uploaded audio stays in your browser. Generated TTS text is sent to the configured speech service.</p>
+            <a id="download-video" class="download-link" hidden download="ai-tool-video.webm">Download video <span aria-hidden="true">↓</span></a>
           </div>
         </section>
       </section>
 
       <footer class="footer">
-        <span>Made for the ideas that won’t sit still.</span>
-        <span>Image generation powered by Pollinations</span>
+        <span>Fallback rendering runs in your browser. TTS text is sent to its configured service.</span>
+        <span>SadTalker runs only on the configured free-tier Gradio Space.</span>
       </footer>
     </main>
   </body>
